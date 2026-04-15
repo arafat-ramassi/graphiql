@@ -1,0 +1,27 @@
+type User {
+    id: ID!
+    name: String!
+    books: [Book!]!
+}
+
+type Book {
+    id: ID!
+    name: String!
+    publisher: String!
+    user: User!
+}
+
+type Query {
+    user(id: ID!): User
+    users: [User!]!
+    book(id:ID!): Book
+    books: [Book!]!
+}
+
+type Mutation {
+    createUser(name: String!): User!
+    createBook(userId:ID!, name:String!, publisher: String!): Book!
+    updateUser(id:ID!, name: String!): User!
+    deleteUser(id:ID!): Boolean!
+    addBookToUser(userId: ID!, bookId: ID!): User!
+}
