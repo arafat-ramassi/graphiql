@@ -4,6 +4,7 @@ import be.arafat.ghaphiqll.dto.BookDto;
 import be.arafat.ghaphiqll.entities.Book;
 import be.arafat.ghaphiqll.entities.User;
 import be.arafat.ghaphiqll.mappers.BookMapper;
+import be.arafat.ghaphiqll.model.CreatBookInput;
 import be.arafat.ghaphiqll.repositories.BookRepository;
 import be.arafat.ghaphiqll.repositories.UserRepository;
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -37,13 +38,13 @@ public class BookResolver {
     }
 
     @MutationMapping
-    public BookDto createBook(@Argument Long userId, @Argument String name, @Argument String publisher) {
-        System.out.println("Creating book with name: " + name + ", publisher: " + publisher + ", for userId: " + userId);
-        User user = userRepository.findById(userId).orElse(null);
+    public BookDto createBook(@Argument CreatBookInput input) {
+        System.out.println("Creating book with name: " + input.getName() + ", publisher: " + input.getPublisher() + ", for userId: " + input.getUserId());
+        User user = userRepository.findById(input.getUserId()).orElse(null);
         if (user == null) {
-            throw new RuntimeException("User not found with id: " + userId);
+            throw new RuntimeException("User not found with id: " + input.getUserId());
         }
-        Book book= new Book(name, publisher, user);
+        Book book= new Book(input.getName(), input.getPublisher(), user);
         return bookMapper.toDto(bookRepository.save(book));
     }
 

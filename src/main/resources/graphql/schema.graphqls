@@ -13,15 +13,29 @@ type Book {
 
 type Query {
     user(id: ID!): User
-    users: [User!]!
+    users(limit: Int, offset:Int): [User!]!
     book(id:ID!): Book
     books: [Book!]!
+    search(query:String!): [SearchResult!]!
 }
 
 type Mutation {
-    createUser(name: String!): User!
-    createBook(userId:ID!, name:String!, publisher: String!): Book!
+    createUser(input: CreateUserInput!): User!
+    createBook(input: CreateBookInput!): Book!
     updateUser(id:ID!, name: String!): User!
     deleteUser(id:ID!): Boolean!
     addBookToUser(userId: ID!, bookId: ID!): User!
 }
+
+input CreateUserInput {
+    name: String!
+}
+
+input CreateBookInput{
+    userId: ID!
+    name: String!
+    publisher: String!
+}
+
+union SearchResult = User | Book
+

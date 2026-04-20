@@ -4,10 +4,14 @@ package be.arafat.ghaphiqll.resolver;
 import be.arafat.ghaphiqll.dto.UserDto;
 import be.arafat.ghaphiqll.entities.Book;
 import be.arafat.ghaphiqll.entities.User;
+import be.arafat.ghaphiqll.exception.InvalidChampException;
+import be.arafat.ghaphiqll.exception.UserNotFoundException;
 import be.arafat.ghaphiqll.mappers.UserMapper;
+import be.arafat.ghaphiqll.model.CreateUserInput;
 import be.arafat.ghaphiqll.repositories.BookRepository;
 import be.arafat.ghaphiqll.repositories.UserRepository;
 import org.dataloader.DataLoader;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
@@ -15,6 +19,7 @@ import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
 import tools.jackson.databind.annotation.JsonAppend;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -33,18 +38,30 @@ public class UserResolver {
 
     @QueryMapping
     public UserDto user(@Argument Long id){
-        return userRepository.findById(id).map(userMapper::toDto).orElse(null);
+        return userRepository.findById(id)
+                .map(userMapper::toDto)
+                .orElseThrow(() -> new UserNotFoundException("User not found habibi : " + id));
     }
 
     @QueryMapping
-    public Iterable<UserDto> users() {
-        return userRepository.findAll().stream().map(userMapper::toDto).toList();
+    public List<UserDto> users(@Argument Integer limit, @Argument Integer offset) {
+        System.out.println("Fetching users with limit: " + limit + " and offset: " + offset);
+        limit = limit != null ? limit : 10; // Default limit
+        offset = offset != null ? offset : 0; // Default offset
+        return userRepository.findAll(PageRequest.of(offset / limit, limit))
+                .getContent()
+                .stream()
+                .map(x -> userMapper.toDto(x))
+                .toList();
     }
 
     @MutationMapping
-    public UserDto createUser(@Argument String name) {
-        System.out.println("Creating user with name: " + name);
-        User user = new User(name);
+    public UserDto createUser(@Argument CreateUserInput input ) {
+        System.out.println("Creating user with name: " + input.getName());
+        if(input.getName() == null || input.getName().trim().isEmpty()){
+            throw new InvalidChampException("Name cannot be null or empty");
+        }
+        User user = new User(input.getName());
         return userMapper.toDto(userRepository.save(user));
     }
 
@@ -93,5 +110,15 @@ public class UserResolver {
     public CompletableFuture<List<Book>> books(UserDto userDto,
                                                DataLoader<Long, List<Book>> booksDataLoader) {
         return booksDataLoader.load(userDto.getId());
+    }
+
+    @QueryMapping
+    public List<Object> search(@Argument String query) {
+        System.out.println("Searching for query: " + query);
+        List<Object> results = new ArrayList<>();
+
+        userRepository.findAll().stream().filter(u -> u.getName().toLowerCase().contains(query.toLowerCase())).forEach(results::add);
+        bookRepository.findAll().stream().filter(b -> b.getName().toLowerCase().contains(query.toLowerCase())).forEach(results::add);
+        return results;
     }
 }
